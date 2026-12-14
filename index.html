@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSINT Tools — Dark Dashboard</title>
+<style>
+  :root{
+    --bg: #0a0e14;
+    --bg-2: #0f141c;
+    --card: #131a24;
+    --card-hover: #18212e;
+    --border: #1e2a3a;
+    --accent: #00e5a0;
+    --accent-2: #00b8ff;
+    --accent-3: #ff3d71;
+    --text: #c9d4e0;
+    --text-dim: #6b7a8f;
+    --glow: 0 0 20px rgba(0,229,160,.15);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+
+  body{
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  body::before, body::after{
+    content:'';position:fixed;border-radius:50%;
+    filter:blur(120px);opacity:.18;z-index:0;pointer-events:none;
+  }
+  body::before{
+    width:600px;height:600px;background:var(--accent);
+    top:-200px;left:-150px;animation:float1 18s ease-in-out infinite;
+  }
+  body::after{
+    width:500px;height:500px;background:var(--accent-2);
+    bottom:-200px;right:-150px;animation:float2 22s ease-in-out infinite;
+  }
+  @keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120px,80px) scale(1.15)}}
+  @keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-100px,-70px) scale(1.2)}}
+
+  .grid-bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(0,229,160,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,.04) 1px, transparent 1px);
+    background-size:50px 50px;
+    mask-image:radial-gradient(ellipse at center, #000 30%, transparent 80%);
+  }
+
+  .container{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 24px}
+
+  /* === HEADER === */
+  header{padding:60px 0 40px;text-align:center}
+
+  .logo{
+    display:inline-flex;align-items:center;gap:14px;
+    font-size:2.6rem;font-weight:800;letter-spacing:-1px;
+    animation:fadeUp .8s ease both;
+  }
+  .logo-icon{
+    width:56px;height:56px;display:grid;place-items:center;
+    border-radius:14px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;font-size:1.8rem;font-weight:900;
+    box-shadow:0 0 30px rgba(0,229,160,.4);
+    animation:pulseGlow 3s ease-in-out infinite;
+  }
+  @keyframes pulseGlow{
+    0%,100%{box-shadow:0 0 20px rgba(0,229,160,.3)}
+    50%{box-shadow:0 0 45px rgba(0,229,160,.7)}
+  }
+  .logo-text span{color:var(--accent)}
+
+  .subtitle{
+    margin-top:16px;color:var(--text-dim);font-size:1.05rem;
+    animation:fadeUp .8s .15s ease both;
+  }
+
+  /* === Верхняя панель пользователя === */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;justify-content:flex-end;align-items:center;
+    gap:12px;
+    padding:14px 24px;
+    background:rgba(10,14,20,.75);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+  }
+
+  .user-chip{
+    display:flex;align-items:center;gap:10px;
+    padding:6px 14px 6px 6px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:.85rem;
+    transition:.25s;
+  }
+  .user-chip:hover{border-color:var(--accent)}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;font-weight:800;font-size:.85rem;
+  }
+  .user-name{font-weight:600;color:#fff}
+
+  .btn{
+    padding:9px 18px;
+    border-radius:10px;
+    font-size:.85rem;font-weight:700;
+    cursor:pointer;
+    transition:.25s;
+    border:1px solid transparent;
+    font-family:inherit;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;
+    box-shadow:var(--glow);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(0,229,160,.4)}
+  .btn-ghost{
+    background:var(--card);
+    border-color:var(--border);
+    color:var(--text);
+  }
+  .btn-ghost:hover{border-color:var(--accent);color:#fff}
+  .btn-danger{
+    background:rgba(255,61,113,.12);
+    border-color:rgba(255,61,113,.35);
+    color:var(--accent-3);
+  }
+  .btn-danger:hover{background:rgba(255,61,113,.22)}
+
+  /* === Поиск === */
+  .search-wrap{
+    margin:36px auto 0;max-width:560px;position:relative;
+    animation:fadeUp .8s .25s ease both;
+  }
+  .search-wrap input{
+    width:100%;padding:16px 20px 16px 52px;
+    background:var(--card);border:1px solid var(--border);
+    border-radius:14px;color:var(--text);font-size:1rem;outline:none;
+    transition:.3s;
+  }
+  .search-wrap input:focus{border-color:var(--accent);box-shadow:var(--glow)}
+  .search-wrap input::placeholder{color:var(--text-dim)}
+  .search-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:1.2rem}
+
+  /* === Фильтры === */
+  .filters{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:center;
+    margin:32px 0 40px;
+    animation:fadeUp .8s .35s ease both;
+  }
+  .filter-btn{
+    padding:9px 18px;background:var(--card);
+    border:1px solid var(--border);border-radius:999px;
+    color:var(--text-dim);font-size:.9rem;font-weight:600;
+    cursor:pointer;transition:.25s;font-family:inherit;
+  }
+  .filter-btn:hover{color:var(--text);border-color:var(--accent);transform:translateY(-2px)}
+  .filter-btn.active{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;border-color:transparent;box-shadow:var(--glow);
+  }
+
+  /* === Сетка карточек === */
+  .tools-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px,1fr));
+    gap:20px;padding-bottom:80px;
+  }
+  .tool-card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:22px;position:relative;
+    overflow:hidden;transition:.35s cubic-bezier(.2,.8,.2,1);
+    cursor:pointer;opacity:0;transform:translateY(24px);
+    animation:cardIn .6s ease forwards;
+  }
+  @keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+  .tool-card::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg, var(--accent), var(--accent-2), transparent);
+    transform:scaleX(0);transform-origin:left;transition:transform .4s ease;
+  }
+  .tool-card:hover{
+    transform:translateY(-6px);border-color:var(--accent);
+    background:var(--card-hover);
+    box-shadow:0 12px 40px rgba(0,0,0,.5), var(--glow);
+  }
+  .tool-card:hover::before{transform:scaleX(1)}
+  .tool-card.hidden{display:none}
+  .tool-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .tool-icon{
+    width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;
+    border-radius:12px;background:rgba(0,229,160,.1);
+    border:1px solid rgba(0,229,160,.25);font-size:1.3rem;transition:.3s;
+  }
+  .tool-card:hover .tool-icon{background:rgba(0,229,160,.2);transform:rotate(-8deg) scale(1.08)}
+  .tool-name{font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:-.3px}
+  .tool-cat{
+    font-size:.72rem;text-transform:uppercase;letter-spacing:1px;
+    color:var(--accent);font-weight:700;margin-bottom:10px;
+    display:inline-block;padding:3px 8px;
+    background:rgba(0,229,160,.08);border-radius:6px;
+  }
+  .tool-desc{font-size:.9rem;line-height:1.55;color:var(--text-dim)}
+  .tool-link{
+    margin-top:16px;display:inline-flex;align-items:center;gap:6px;
+    font-size:.85rem;font-weight:600;color:var(--accent);
+    text-decoration:none;transition:.25s;
+  }
+  .tool-link:hover{gap:12px}
+  .tool-link::after{content:'→';transition:.25s}
+
+  footer{
+    text-align:center;padding:40px 0 60px;color:var(--text-dim);
+    font-size:.85rem;border-top:1px solid var(--border);
+    position:relative;z-index:1;
+  }
+  footer .warn{color:var(--accent-3);font-weight:600}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+  ::-webkit-scrollbar{width:10px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:5px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+  /* === МОДАЛКА АВТОРИЗАЦИИ === */
+  .modal-overlay{
+    position:fixed;inset:0;z-index:1000;
+    background:rgba(4,7,10,.75);
+    backdrop-filter:blur(8px);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+    opacity:0;visibility:hidden;
+    transition:opacity .3s ease, visibility .3s ease;
+  }
+  .modal-overlay.open{opacity:1;visibility:visible}
+
+  .modal{
+    width:100%;max-width:420px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:32px;
+    position:relative;
+    transform:translateY(30px) scale(.96);
+    transition:transform .35s cubic-bezier(.2,.9,.2,1);
+    box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 40px rgba(0,229,160,.08);
+  }
+  .modal-overlay.open .modal{transform:translateY(0) scale(1)}
+
+  .modal-close{
+    position:absolute;top:16px;right:16px;
+    width:34px;height:34px;
+    display:grid;place-items:center;
+    background:transparent;border:1px solid var(--border);
+    border-radius:50%;color:var(--text-dim);
+    cursor:pointer;font-size:1.1rem;transition:.25s;
+  }
+  .modal-close:hover{color:#fff;border-color:var(--accent);transform:rotate(90deg)}
+
+  .modal-title{
+    font-size:1.5rem;font-weight:800;color:#fff;
+    text-align:center;margin-bottom:6px;letter-spacing:-.5px;
+  }
+  .modal-title span{color:var(--accent)}
+  .modal-sub{
+    text-align:center;color:var(--text-dim);
+    font-size:.88rem;margin-bottom:24px;
+  }
+
+  /* Табы входа/регистрации */
+  .auth-tabs{
+    display:flex;gap:6px;margin-bottom:22px;
+    background:var(--bg-2);
+    padding:5px;border-radius:12px;
+    border:1px solid var(--border);
+  }
+  .auth-tab{
+    flex:1;padding:10px;border:none;background:transparent;
+    color:var(--text-dim);font-weight:700;font-size:.9rem;
+    border-radius:8px;cursor:pointer;transition:.25s;font-family:inherit;
+  }
+  .auth-tab.active{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;
+    box-shadow:var(--glow);
+  }
+
+  .auth-form{display:flex;flex-direction:column;gap:14px}
+  .auth-form.hidden{display:none}
+
+  .field{position:relative}
+  .field label{
+    display:block;font-size:.78rem;font-weight:700;
+    color:var(--text-dim);margin-bottom:6px;
+    text-transform:uppercase;letter-spacing:.5px;
+  }
+  .field input{
+    width:100%;padding:13px 16px;
+    background:var(--bg-2);
+    border:1px solid var(--border);
+    border-radius:11px;color:var(--text);
+    font-size:.95rem;outline:none;transition:.25s;
+    font-family:inherit;
+  }
+  .field input:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(0,229,160,.12);
+    background:var(--card);
+  }
+  .field input::placeholder{color:var(--text-dim)}
+
+  .auth-submit{
+    margin-top:6px;
+    padding:14px;
+    border:none;border-radius:12px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#031016;font-weight:800;font-size:.95rem;
+    cursor:pointer;transition:.25s;font-family:inherit;
+    box-shadow:var(--glow);
+  }
+  .auth-submit:hover{transform:translateY(-2px);box-shadow:0 0 35px rgba(0,229,160,.45)}
+  .auth-submit:active{transform:translateY(0)}
+
+  .auth-message{
+    margin-top:4px;
+    padding:10px 14px;
+    border-radius:10px;
+    font-size:.85rem;
+    font-weight:600;
+    text-align:center;
+    display:none;
+  }
+  .auth-message.error{
+    display:block;
+    background:rgba(255,61,113,.12);
+    border:1px solid rgba(255,61,113,.35);
+    color:var(--accent-3);
+  }
+  .auth-message.success{
+    display:block;
+    background:rgba(0,229,160,.1);
+    border:1px solid rgba(0,229,160,.35);
+    color:var(--accent);
+  }
+
+  /* Тост-уведомление */
+  .toast{
+    position:fixed;bottom:30px;left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--card);
+    border:1px solid var(--accent);
+    color:var(--text);
+    padding:14px 24px;
+    border-radius:12px;
+    font-size:.9rem;font-weight:600;
+    box-shadow:0 10px 40px rgba(0,0,0,.5), var(--glow);
+    z-index:2000;
+    opacity:0;
+    transition:.4s cubic-bezier(.2,.9,.2,1);
+    pointer-events:none;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.error{border-color:var(--accent-3)}
+
+  /* === АДМИНКА И ТЕМЫ === */
+  .admin-panel {
+    margin-top: 40px; padding: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .admin-user-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; border-bottom: 1px solid var(--border);
+  }
+  .admin-user-row:last-child { border-bottom: none; }
+  .role-select, .btn-small {
+    padding: 5px 10px; background: var(--bg-2);
+    border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; cursor: pointer;
+  }
+  .topic-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .topic-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-bottom: 15px;
+  }
+  .topic-card img { max-width: 100%; border-radius: 8px; margin-top: 10px; }
+
+  @media(max-width:600px){
+    .logo{font-size:1.9rem}
+    .logo-icon{width:44px;height:44px;font-size:1.4rem}
+    header{padding:40px 0 24px}
+    .modal{padding:24px}
+    .topbar{padding:12px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<div class="topbar" id="topbar"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">◈</div>
+      <div class="logo-text">OSINT<span>Hub</span></div>
+    </div>
+    <p class="subtitle">Инструменты для разведки по открытым источникам — в одном месте</p>
+
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="search" placeholder="Поиск инструмента...">
+    </div>
+  </header>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-cat="all">Все</button>
+    <button class="filter-btn" data-cat="people">Люди</button>
+    <button class="filter-btn" data-cat="social">Соцсети</button>
+    <button class="filter-btn" data-cat="domain">Домены / IP</button>
+    <button class="filter-btn" data-cat="image">Изображения</button>
+    <button class="filter-btn" data-cat="leak">Утечки</button>
+    <button class="filter-btn" data-cat="map">Гео</button>
+  </div>
+
+  <div class="tools-grid" id="grid"></div>
+
+  <!-- Форум / Темы -->
+  <section id="forum-section" style="margin-top:60px;">
+    <h2 style="color:#fff;margin-bottom:20px;">Темы сообщества</h2>
+    <div id="create-topic-section" class="topic-form" style="display:none;">
+      <input type="text" id="topic-title" placeholder="Заголовок темы" style="padding:10px;background:#0f141c;border:1px solid #1e2a3a;color:#fff;border-radius:8px;">
+      <textarea id="topic-content" placeholder="Содержание..." style="padding:10px;background:#0f141c;border:1px solid #1e2a3a;color:#fff;border-radius:8px;min-height:80px;"></textarea>
+      <input type="text" id="topic-image" placeholder="Ссылка на изображение (URL)" style="padding:10px;background:#0f141c;border:1px solid #1e2a3a;color:#fff;border-radius:8px;">
+      <button id="create-topic-btn" class="btn btn-primary">Опубликовать тему</button>
+    </div>
+    <div id="topics-list"></div>
+  </section>
+
+  <!-- Админка -->
+  <section id="admin-panel" class="admin-panel" style="display:none;">
+    <h2 style="color:#ff3d71;">Админ-панель</h2>
+    <div id="admin-users-list"></div>
+  </section>
+</div>
+
+<footer>
+  <div class="container">
+    <p>⚠ <span class="warn">Используйте инструменты только в рамках закона</span> и с согласия на проверку.</p>
+    <p style="margin-top:8px">OSINTHub — демонстрационный дашборд</p>
+  </div>
+</footer>
+
+<!-- Модалка авторизации -->
+<div class="modal-overlay" id="authOverlay">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-title">OSINT<span>Hub</span></div>
+    <p class="modal-sub" id="modalSub">Войдите или создайте аккаунт</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin">Вход</button>
+      <button class="auth-tab" id="tabRegister">Регистрация</button>
+    </div>
+
+    <form class="auth-form" id="loginForm">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>Пароль</label>
+        <input type="password" id="loginPass" placeholder="••••••••">
+      </div>
+      <div class="auth-message" id="loginMessage"></div>
+      <button type="submit" class="auth-submit">Войти</button>
+    </form>
+
+    <form class="auth-form hidden" id="registerForm">
+      <div class="field">
+        <label>Имя</label>
+        <input type="text" id="regName" placeholder="Ваше имя">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label>Пароль</label>
+        <input type="password" id="regPass" placeholder="Минимум 6 символов">
+      </div>
+      <div class="auth-message" id="registerMessage"></div>
+      <button type="submit" class="auth-submit">Создать аккаунт</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BACKEND_URL = 'https://osintsite-backend.vercel.app'; // ЗАМЕНИ НА СВОЙ URL БЭКЕНДА
+
+let currentUser = JSON.parse(localStorage.getItem('osint_user')) || null;
+
+// --- УТИЛИТЫ ---
+const $ = (s) => document.querySelector(s);
+const overlay = $('#authOverlay');
+function openModal() { overlay.classList.add('open'); }
+function closeModal() { overlay.classList.remove('open'); }
+function toast(msg, isError = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// --- РЕНДЕР ТОПБАРА ---
+function renderTopbar() {
+  const tb = $('#topbar');
+  if (currentUser) {
+    tb.innerHTML = `
+      <div class="user-chip">
+        <div class="avatar">${currentUser.name.charAt(0)}</div>
+        <span class="user-name">${currentUser.name} (${currentUser.role})</span>
+      </div>
+      <button class="btn btn-danger" id="logoutBtn">Выйти</button>
+    `;
+    $('#logoutBtn').addEventListener('click', () => {
+      currentUser = null;
+      localStorage.removeItem('osint_user');
+      updateUI();
+    });
+  } else {
+    tb.innerHTML = `
+      <button class="btn btn-ghost" id="openLoginBtn">Войти</button>
+      <button class="btn btn-primary" id="openRegBtn">Регистрация</button>
+    `;
+    $('#openLoginBtn').addEventListener('click', () => { switchTab('login'); openModal(); });
+    $('#openRegBtn').addEventListener('click', () => { switchTab('register'); openModal(); });
+  }
+}
+
+function updateUI() {
+  renderTopbar();
+  loadTopics();
+  const canCreate = currentUser && ['admin', 'web_dev', 'osint'].includes(currentUser.role);
+  $('#create-topic-section').style.display = canCreate ? 'flex' : 'none';
+  $('#admin-panel').style.display = currentUser?.role === 'admin' ? 'block' : 'none';
+  if (currentUser?.role === 'admin') loadAdminPanel();
+}
+
+// --- ВХОД / РЕГИСТРАЦИЯ ---
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#loginEmail').value.trim().toLowerCase();
+  const password = $('#loginPass').value;
+  const res = await fetch(`${BACKEND_URL}/api/login`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    currentUser = data;
+    localStorage.setItem('osint_user', JSON.stringify(data));
+    closeModal();
+    updateUI();
+    toast('Добро пожаловать!');
+  } else {
+    $('#loginMessage').className = 'auth-message error';
+    $('#loginMessage').textContent = data.error;
+  }
+});
+
+$('#registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#regName').value.trim();
+  const email = $('#regEmail').value.trim().toLowerCase();
+  const password = $('#regPass').value;
+  const res = await fetch(`${BACKEND_URL}/api/register`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, email, password })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    toast('Аккаунт создан! Теперь войдите.');
+    switchTab('login');
+  } else {
+    $('#registerMessage').className = 'auth-message error';
+    $('#registerMessage').textContent = data.error;
+  }
+});
+
+function switchTab(mode) {
+  const isLogin = mode === 'login';
+  $('#tabLogin').classList.toggle('active', isLogin);
+  $('#tabRegister').classList.toggle('active', !isLogin);
+  $('#loginForm').classList.toggle('hidden', !isLogin);
+  $('#registerForm').classList.toggle('hidden', isLogin);
+}
+
+$('#modalClose').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+
+// --- ТЕМЫ ---
+async function loadTopics() {
+  const res = await fetch(`${BACKEND_URL}/api/topics`);
+  const topics = await res.json();
+  const container = $('#topics-list');
+  container.innerHTML = topics.map(t => `
+    <div class="topic-card">
+      <h3>${t.title}</h3>
+      <p>${t.content}</p>
+      ${t.image ? `<img src="${t.image}" alt="Фото">` : ''}
+      <small>Автор: ${t.author_name || 'Неизвестен'}</small>
+    </div>
+  `).join('');
+}
+
+$('#create-topic-btn').addEventListener('click', async () => {
+  if (!currentUser) return;
+  const title = $('#topic-title').value.trim();
+  const content = $('#topic-content').value.trim();
+  const image = $('#topic-image').value.trim();
+  if (!title || !content) return toast('Заполните поля', true);
+  const res = await fetch(`${BACKEND_URL}/api/topics`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ title, content, image, userId: currentUser.id })
+  });
+  if (res.ok) {
+    toast('Тема создана!');
+    loadTopics();
+    $('#topic-title').value = '';
+    $('#topic-content').value = '';
+    $('#topic-image').value = '';
+  } else {
+    const d = await res.json();
+    toast(d.error, true);
+  }
+});
+
+// --- АДМИНКА ---
+async function loadAdminPanel() {
+  const res = await fetch(`${BACKEND_URL}/api/admin/users?adminPassword=132333`);
+  const users = await res.json();
+  const container = $('#admin-users-list');
+  container.innerHTML = users.map(u => `
+    <div class="admin-user-row">
+      <span><b>${u.name}</b> (${u.email}) — ${u.role} ${u.is_banned ? '🚫' : ''}</span>
+      <div>
+        <select class="role-select" onchange="changeRole(${u.id}, this.value)">
+          <option value="user" ${u.role==='user'?'selected':''}>User</option>
+          <option value="osint" ${u.role==='osint'?'selected':''}>Osint</option>
+          <option value="web_dev" ${u.role==='web_dev'?'selected':''}>Web. Dev</option>
+          <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
+        </select>
+        <button class="btn-small btn-danger" onclick="toggleBan(${u.id}, ${!u.is_banned})">${u.is_banned?'Разбанить':'Забанить'}</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.changeRole = async (id, role) => {
+  await fetch(`${BACKEND_URL}/api/admin/role`, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ adminPassword: '132333', targetUserId: id, newRole: role })
+  });
+  loadAdminPanel();
+};
+
+window.toggleBan = async (id, banned) => {
+  await fetch(`${BACKEND_URL}/api/admin/ban`, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ adminPassword: '132333', targetUserId: id, isBanned: banned })
+  });
+  loadAdminPanel();
+};
+
+// --- ИНИЦИАЛИЗАЦИЯ ---
+updateUI();
+
+// --- СЕТКА ИНСТРУМЕНТОВ ---
+const tools = [
+  {name:"Sherlock", cat:"people", icon:"🕵️", desc:"Поиск username по 400+ социальным сетям и сайтам.", url:"https://github.com/sherlock-project/sherlock"},
+  {name:"Have I Been Pwned", cat:"leak", icon:"🔐", desc:"Проверка email и паролей на участие в утечках данных.", url:"https://haveibeenpwned.com"},
+  {name:"Shodan", cat:"domain", icon:"🌐", desc:"Поисковик подключённых устройств и сервисов в интернете.", url:"https://shodan.io"},
+  {name:"VirusTotal", cat:"domain", icon:"🦠", desc:"Анализ файлов, URL, доменов и IP на вредоносность.", url:"https://virustotal.com"},
+  {name:"Google Dorks", cat:"domain", icon:"🔎", desc:"Продвинутые операторы поиска для точных запросов.", url:"https://www.exploit-db.com/google-hacking-database"},
+  {name:"TinEye", cat:"image", icon:"🖼️", desc:"Обратный поиск изображений для установления источника.", url:"https://tineye.com"},
+  {name:"Yandex Images", cat:"image", icon:"📷", desc:"Обратный поиск по картинке с сильными алгоритмами.", url:"https://yandex.com/images"},
+  {name:"WhatsMyName", cat:"people", icon:"👤", desc:"Поиск аккаунтов по username в популярных сервисах.", url:"https://whatsmyname.app"},
+  {name:"Intelligence X", cat:"leak", icon:"🧠", desc:"Поиск по утечкам, документам и открытым данным.", url:"https://intelx.io"},
+  {name:"IPinfo", cat:"domain", icon:"📍", desc:"Геолокация и информация об IP-адресе.", url:"https://ipinfo.io"},
+  {name:"Whoxy", cat:"domain", icon:"🗂️", desc:"История WHOIS-записей доменов.", url:"https://whoxy.com"},
+  {name:"SunCalc", cat:"map", icon:"☀️", desc:"Расчёт положения солнца для проверки времени на фото.", url:"https://suncalc.org"},
+  {name:"Overpass Turbo", cat:"map", icon:"🗺️", desc:"Запросы к OpenStreetMap для поиска объектов на карте.", url:"https://overpass-turbo.eu"},
+  {name:"Social Searcher", cat:"social", icon:"📡", desc:"Мониторинг упоминаний в соцсетях в реальном времени.", url:"https://social-searcher.com"},
+  {name:"Telegram Search", cat:"social", icon:"✈️", desc:"Поиск публичных каналов и групп Telegram.", url:"https://tgstat.ru"}
+];
+
+const catLabels = {
+  people:"Люди", social:"Соцсети", domain:"Домены / IP",
+  image:"Изображения", leak:"Утечки", map:"Гео"
+};
+
+const grid = $('#grid');
+const searchInput = $('#search');
+const filterBtns = document.querySelectorAll('.filter-btn');
+let currentCat = 'all';
+
+function render(list) {
+  grid.innerHTML = '';
+  list.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'tool-card';
+    card.style.animationDelay = (i * 0.05) + 's';
+    card.innerHTML = `
+      <div class="tool-top">
+        <div class="tool-icon">${t.icon}</div>
+        <div class="tool-name">${t.name}</div>
+      </div>
+      <span class="tool-cat">${catLabels[t.cat]}</span>
+      <p class="tool-desc">${t.desc}</p>
+      <a class="tool-link" href="${t.url}" target="_blank" rel="noopener">Открыть</a>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function applyFilters() {
+  const q = searchInput.value.toLowerCase().trim();
+  const filtered = tools.filter(t => {
+    const matchCat = currentCat === 'all' || t.cat === currentCat;
+    const matchSearch = t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+  render(filtered);
+}
+
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    filterBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentCat = btn.dataset.cat;
+    applyFilters();
+  });
+});
+
+searchInput.addEventListener('input', applyFilters);
+
+render(tools);
+</script>
+</body>
+</html>
